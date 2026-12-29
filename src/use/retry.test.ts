@@ -114,6 +114,49 @@ describe('retry middleware', () => {
     expect(next).toHaveBeenCalledTimes(2);
   });
 
+  it('retries when fetch rejects with a plain Error', async () => {
+    const http = Http.create('https://api.example.test');
+    http.use(error);
+    http.use(createRetry({ retry: 1 }));
+    const failure = new Error('fetch failed: offline');
+    fetchMock.mockRejectedValue(failure);
+    const result = http.get('users').catch((caught) => caught);
+    await flush();
+    jest.advanceTimersByTime(1000);
+    const caught = await result;
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(caught).toBeInstanceOf(TypeError);
+    expect(caught.cause).toBe(failure);
+  });
+
+  it('does not retry when fetch rejects an aborted request with a plain Error', async () => {
+    const http = Http.create('https://api.example.test');
+    http.use(retry);
+    const controller = new AbortController();
+    fetchMock.mockImplementation(async () => {
+      controller.abort();
+      throw new Error('fetch failed: The operation was aborted.');
+    });
+    await expect(
+      http.get('users', { signal: controller.signal }),
+    ).rejects.toMatchObject({ name: 'AbortError' });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(jest.getTimerCount()).toBe(0);
+  });
+
+  it('does not retry an error thrown by another middleware', async () => {
+    const http = Http.create('https://api.example.test');
+    const failure = new Error('middleware failed');
+    http.use((next) => async (req) => {
+      await next(req);
+      throw failure;
+    });
+    http.use(retry);
+    await expect(http.get('users')).rejects.toBe(failure);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(jest.getTimerCount()).toBe(0);
+  });
+
   it('does not retry unrelated middleware errors or abort errors', async () => {
     for (const failure of [
       new Error('middleware failed'),

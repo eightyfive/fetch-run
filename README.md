@@ -158,7 +158,7 @@ The only option is `retry`: a non-negative safe integer specifying the number of
 
 Only **GET, HEAD, and OPTIONS** requests can retry. Write requests (including POST, PUT, PATCH, and DELETE) are never retried.
 
-Retryable failures are network `TypeError`s and HTTP **408, 429, 500, 502, 503, 504**. Other failures, including ordinary 4xx responses and aborts, are not retried. `Retry-After` headers are not interpreted automatically.
+Retryable failures are network `TypeError`s and HTTP **408, 429, 500, 502, 503, 504**. Other failures, including ordinary 4xx responses and aborts, are not retried. When `fetch` rejects with another error type, as Expo's does, `Http` converts it to a `TypeError` with the original error as `cause`. `Retry-After` headers are not interpreted automatically.
 
 Passing an `AbortSignal` cancels both fetch and any pending retry delay. Each request has its own retry budget, including concurrent requests.
 
