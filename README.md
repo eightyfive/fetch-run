@@ -140,6 +140,20 @@ api.use(logger);
 
 Register it before `error` so failed responses are logged.
 
+### `expoNetworkError`
+
+[`expoNetworkError`](./src/use/expo-network-error.ts) is for Expo's `fetch`, which rejects network failures with a plain `Error` instead of the standard `TypeError`. It converts them to a `TypeError` with the same message and the original error as `cause`, so that `retry` recognises them. Existing `TypeError`s and aborted requests are rethrown unchanged.
+
+```ts
+import { error, expoNetworkError, retry } from 'fetch-run/use';
+
+api.use(expoNetworkError);
+api.use(error);
+api.use(retry);
+```
+
+Register it **first**, before every other middleware, so that it wraps only `fetch`. Registered later, it also converts `HTTPError`s and errors thrown by other middleware.
+
 ### `retry`
 
 [`retry`](./src/use/retry.ts) retries transient failures with exponential backoff. Register it once to configure all requests on an `Api` or `Http` instance. Retries are opt-in; existing clients are unchanged until this middleware is registered.
@@ -158,7 +172,7 @@ The only option is `retry`: a non-negative safe integer specifying the number of
 
 Only **GET, HEAD, and OPTIONS** requests can retry. Write requests (including POST, PUT, PATCH, and DELETE) are never retried.
 
-Retryable failures are network `TypeError`s and HTTP **408, 429, 500, 502, 503, 504**. Other failures, including ordinary 4xx responses and aborts, are not retried. `Retry-After` headers are not interpreted automatically.
+Retryable failures are network `TypeError`s and HTTP **408, 429, 500, 502, 503, 504**. Other failures, including ordinary 4xx responses and aborts, are not retried. With Expo's `fetch`, register [`expoNetworkError`](#exponetworkerror) first so that network failures are retried. `Retry-After` headers are not interpreted automatically.
 
 Passing an `AbortSignal` cancels both fetch and any pending retry delay. Each request has its own retry budget, including concurrent requests.
 

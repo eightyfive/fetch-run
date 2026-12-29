@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented in this file.
 
+## [Unreleased]
+
+### Added
+
+- `expoNetworkError` middleware for Expo's `fetch`, which rejects network
+  failures with a plain `Error` instead of the standard `TypeError`. It converts
+  them to a `TypeError` with the original error as `cause`. Register it first so
+  that `retry` also retries them.
+
 ## [3.0.0]
 
 ### Breaking changes
