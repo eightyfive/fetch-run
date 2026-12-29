@@ -4,11 +4,12 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
-### Fixed
+### Added
 
-- Network failures are retried when `fetch` rejects with a plain `Error`, as
-  Expo's does. `Http` now rethrows them as a `TypeError` with the same message
-  and the original error as `cause`. Aborted requests are rethrown unchanged.
+- `networkError` middleware, which converts `fetch` rejections to a `TypeError`
+  with the original error as `cause`. Register it first so that `retry` also
+  retries network failures when `fetch` rejects with a plain `Error`, as Expo's
+  does.
 
 ## [3.0.0]
 

@@ -140,6 +140,20 @@ api.use(logger);
 
 Register it before `error` so failed responses are logged.
 
+### `networkError`
+
+[`networkError`](./src/use/network-error.ts) converts `fetch` rejections to a `TypeError` with the same message and the original error as `cause`. Use it when your `fetch` does not follow the standard and rejects network failures with another error type, as Expo's does; `retry` only recognises a `TypeError` as a network failure. Existing `TypeError`s and aborted requests are rethrown unchanged.
+
+```ts
+import { error, networkError, retry } from 'fetch-run/use';
+
+api.use(networkError);
+api.use(error);
+api.use(retry);
+```
+
+Register it **first**, before every other middleware, so that it wraps only `fetch`. Registered later, it also converts `HTTPError`s and errors thrown by other middleware.
+
 ### `retry`
 
 [`retry`](./src/use/retry.ts) retries transient failures with exponential backoff. Register it once to configure all requests on an `Api` or `Http` instance. Retries are opt-in; existing clients are unchanged until this middleware is registered.
@@ -158,7 +172,7 @@ The only option is `retry`: a non-negative safe integer specifying the number of
 
 Only **GET, HEAD, and OPTIONS** requests can retry. Write requests (including POST, PUT, PATCH, and DELETE) are never retried.
 
-Retryable failures are network `TypeError`s and HTTP **408, 429, 500, 502, 503, 504**. Other failures, including ordinary 4xx responses and aborts, are not retried. When `fetch` rejects with another error type, as Expo's does, `Http` converts it to a `TypeError` with the original error as `cause`. `Retry-After` headers are not interpreted automatically.
+Retryable failures are network `TypeError`s and HTTP **408, 429, 500, 502, 503, 504**. Other failures, including ordinary 4xx responses and aborts, are not retried. If your `fetch` rejects network failures with another error type, as Expo's does, register [`networkError`](#networkerror) first. `Retry-After` headers are not interpreted automatically.
 
 Passing an `AbortSignal` cancels both fetch and any pending retry delay. Each request has its own retry budget, including concurrent requests.
 
