@@ -1,5 +1,5 @@
 export * from './error';
+export * from './expo-network-error';
 export * from './logger';
-export * from './network-error';
 export * from './retry';
 export * from './xsrf';

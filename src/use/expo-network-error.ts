@@ -1,12 +1,12 @@
 import { Layer, Middleware } from '../types';
 
 /**
- * The fetch standard rejects network failures with a `TypeError`, but some
- * implementations (e.g. Expo) use a plain `Error`.
+ * Expo's `fetch` rejects network failures with a plain `Error` instead of the
+ * standard `TypeError`.
  *
  * Register before every other middleware so that it only wraps `fetch`.
  */
-export const networkError: Middleware =
+export const expoNetworkError: Middleware =
   (next: Layer) => async (req: Request) => {
     try {
       return await next(req);

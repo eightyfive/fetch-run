@@ -3,18 +3,18 @@ import { Http } from '../http';
 import { HTTPError } from '../http-error';
 import { Layer } from '../types';
 import 'jest-fetch-mock';
-import { createRetry, error, networkError } from './index';
+import { createRetry, error, expoNetworkError } from './index';
 
 const url = 'https://api.example.test/users';
 const realSetImmediate = setImmediate;
 const flush = () => new Promise<void>((resolve) => realSetImmediate(resolve));
 
-describe('networkError middleware', () => {
+describe('expoNetworkError middleware', () => {
   it('converts a rejection to a TypeError', async () => {
     const failure = new Error('fetch failed: offline');
     const next = jest.fn<Layer>().mockRejectedValue(failure);
 
-    const caught = await networkError(next)(new Request(url)).catch(
+    const caught = await expoNetworkError(next)(new Request(url)).catch(
       (err) => err,
     );
 
@@ -30,7 +30,7 @@ describe('networkError middleware', () => {
     const failure = new Error('fetch failed: offline');
     const next = jest.fn<Layer>().mockRejectedValue(failure);
 
-    await expect(networkError(next)(req)).rejects.toMatchObject({
+    await expect(expoNetworkError(next)(req)).rejects.toMatchObject({
       name: 'TypeError',
       cause: failure,
     });
@@ -40,7 +40,9 @@ describe('networkError middleware', () => {
     const failure = new TypeError('Failed to fetch');
     const next = jest.fn<Layer>().mockRejectedValue(failure);
 
-    await expect(networkError(next)(new Request(url))).rejects.toBe(failure);
+    await expect(expoNetworkError(next)(new Request(url))).rejects.toBe(
+      failure,
+    );
   });
 
   it('rethrows aborted requests unchanged', async () => {
@@ -53,7 +55,7 @@ describe('networkError middleware', () => {
     });
 
     await expect(
-      networkError(next)(new Request(url, { signal: controller.signal })),
+      expoNetworkError(next)(new Request(url, { signal: controller.signal })),
     ).rejects.toBe(failure);
   });
 
@@ -63,11 +65,13 @@ describe('networkError middleware', () => {
     });
     const next = jest.fn<Layer>().mockRejectedValue(failure);
 
-    await expect(networkError(next)(new Request(url))).rejects.toBe(failure);
+    await expect(expoNetworkError(next)(new Request(url))).rejects.toBe(
+      failure,
+    );
   });
 });
 
-describe('networkError with error and retry', () => {
+describe('expoNetworkError with error and retry', () => {
   let http: Http;
 
   beforeEach(() => {
@@ -82,7 +86,7 @@ describe('networkError with error and retry', () => {
   });
 
   it('retries a GET when fetch rejects with a plain Error', async () => {
-    http.use(networkError);
+    http.use(expoNetworkError);
     http.use(error);
     http.use(createRetry({ retry: 1 }));
     const failure = new Error('fetch failed: offline');
@@ -99,7 +103,7 @@ describe('networkError with error and retry', () => {
   });
 
   it('does not retry an aborted request', async () => {
-    http.use(networkError);
+    http.use(expoNetworkError);
     http.use(error);
     http.use(createRetry());
     const controller = new AbortController();
@@ -116,7 +120,7 @@ describe('networkError with error and retry', () => {
   });
 
   it('leaves a 404 as an HTTPError without retrying', async () => {
-    http.use(networkError);
+    http.use(expoNetworkError);
     http.use(error);
     http.use(createRetry());
     fetchMock.mockResponse('missing', { status: 404 });
@@ -129,7 +133,7 @@ describe('networkError with error and retry', () => {
     expect(jest.getTimerCount()).toBe(0);
   });
 
-  it('does not retry a plain Error when networkError is not registered', async () => {
+  it('does not retry a plain Error when expoNetworkError is not registered', async () => {
     http.use(error);
     http.use(createRetry());
     const failure = new Error('fetch failed: offline');
